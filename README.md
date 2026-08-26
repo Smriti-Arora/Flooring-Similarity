@@ -1,8 +1,8 @@
 # Flooring visual similarity ranking
 
-Rank **every product** against **each room photo** by the **floor in the room**, not by the whole scene.
+Rank every product against each room photo by the floor in the room, not by the whole scene.
 
-The assessment set is 5 rooms × 20 SKUs, but the pipeline is **N queries × M products**. Folders are CLI arguments; nothing in ranking keys off a filename like `3.jpg` or a catalog size of 20.
+The assessment set is 5 rooms × 20 SKUs, but the pipeline is N queries × M products. Folders are CLI arguments; nothing in ranking keys off a filename like `3.jpg` or a catalog size of 20.
 
 This matches the brief: ordered full-catalog lists, floor-focused matching (color, texture, pattern, material feel), no UI.
 
@@ -58,7 +58,7 @@ Default weights (in `src/floor_match/config.py`): CLIP 0.36, color 0.38, texture
 
 If the query floor has **high plank-to-plank lightness mix** (measured L spread), CLIP/texture weights drop and color/pattern rise. That is how a mixed light/dark room ranks a mixed SKU above a flat medium oak — from the measured mix, not from a query id.
 
-CLIP mismatch on **uniform** floors is a **fraction of the current catalog** (bottom ~35%), not “rank 13 of 20”.
+CLIP mismatch on **uniform** floors is a **fraction of the current catalog** (bottom ~35%), not "rank 13 of 20".
 
 | Channel | Query vs SKU | Why this weight |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ python -m unittest tests.test_invariants
 | Rule | How it works |
 | --- | --- |
 | Query / SKU names | Never branched on. Images are whatever is in the folders. |
-| Catalog size | CLIP “bottom of catalog” uses rank / N, not rank 13. |
+| Catalog size | CLIP "bottom of catalog" uses rank / N, not rank 13. |
 | Mix-adaptive weights | From measured lightness spread on the floor crop. |
 | Eval labels | `eval/visual_notes.json` only; ranking does not import them. |
 | Knobs | All in `src/floor_match/config.py`. |
@@ -206,11 +206,21 @@ Scores are the fused `final` values from the current run.
 
 - **1.jpg** — medium/warm oak family (`13`, `9`, `6`). Cool greys stay last.
 - **2.jpg** — golden oak (`7`, `8`, `9`). Grey/taupe SKUs are out of the top 5.
-- **3.jpg** — high-contrast light+dark planks. Mix-adaptive ranking puts `11` first.
+- **3.jpg** — high-contrast light+dark planks. Mix-adaptive ranking puts `11` first by lightness-spread, since the query floor itself mixes wide and narrow planks of very different tones. `11`'s own overall tone is darker than the query's — a case where the pattern/mix signal outweighs a color difference that is still visually noticeable. Across the other four queries, `11` correctly lands near the bottom (rank 19–20), which is why this looks like a mix-trigger edge case rather than a general ranking fault.
 - **4.jpg** — light kitchen floor. `16` / `10` lead; cooler greige is out of the top 5.
 - **5.jpg** — warm medium oak (`6`, `7`, `9`). Pale `10`, dark rustic `2`, and grey `15` are out of the top 5.
 
 Near-duplicates in the catalog (similar oak stains) sit next to each other. That is expected for a similarity ranker.
+
+## Visual results
+
+Each board shows the query room, the floor crop used for matching, and the full catalog ordered most → least similar.
+
+![Query 1 results](outputs/visualizations/1_results.jpg)
+![Query 2 results](outputs/visualizations/2_results.jpg)
+![Query 3 results](outputs/visualizations/3_results.jpg)
+![Query 4 results](outputs/visualizations/4_results.jpg)
+![Query 5 results](outputs/visualizations/5_results.jpg)
 
 ## Project layout
 
@@ -223,7 +233,7 @@ src/floor_match/        # ranking system
   similarity.py         # min-max fusion
   rank.py               # N×M ranking
   visualize.py          # full-catalog ranking boards
-  evaluate.py           # optional --eval
+  evaluate.py            # optional --eval
 eval/visual_notes.json  # optional labels; ranking never reads this
 query/                  # room images
 sku/                    # product images
@@ -237,7 +247,8 @@ tests/                  # fusion invariants
 - Strong window glare and warm lamps still shift perceived color.
 - CLIP is general-purpose, not trained on flooring SKUs. Similar oaks can swap order.
 - Pattern uses 2D edges; steep room perspective is only partly handled by orientation-invariant direction.
-- Min-max is relative to **the catalog you pass in**. Adding SKUs can change another SKU’s normalized score.
+- Min-max is relative to **the catalog you pass in**. Adding SKUs can change another SKU's normalized score.
+- When plank-mix is high, the fusion weights shift toward color/pattern and away from CLIP/texture. This correctly favors mixed-tone products for mixed-tone queries, but on Query 3 it also let a darker-toned, high-contrast SKU (`11.jpg`) outrank closer-toned options — the mix signal outweighed a color gap a human would notice. A tighter cap on how far this shift can move the CLIP weight, or an explicit color-distance guard, would reduce this failure mode.
 
 ## Possible improvements
 
@@ -245,7 +256,5 @@ tests/                  # fusion invariants
 - Domain embeddings (fine-tuned CLIP / DINOv2 on flooring) or a learned fusion head if labels exist.
 - Color-constancy that preserves stain while reducing lamp cast.
 - Approximate nearest neighbor (FAISS) if the catalog grows beyond a few thousand SKUs.
+- Cap the plank-mix adaptive shift, or add an explicit color-distance (e.g. LAB delta-E) guard so a strong pattern match cannot fully override a large color mismatch.
 
-## What this submission is
-
-A **visual floor-similarity ranker**: clear ROI assumption, hybrid image representation, explicit similarity formula, full-catalog lists, and documented trade-offs. Ranking is not keyed to a hidden three-SKU label list — the brief did not provide one, and those notes are eval-only.
