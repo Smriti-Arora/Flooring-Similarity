@@ -1,0 +1,67 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+QUERY_DIR = ROOT / "query"
+SKU_DIR = ROOT / "sku"
+OUTPUT_DIR = ROOT / "outputs"
+EVAL_NOTES_PATH = ROOT / "eval" / "visual_notes.json"
+
+CLIP_MODEL_NAME = "openai/clip-vit-base-patch32"
+
+QUERY_PATCHES = (
+    ("fg_center", 0.72, 0.97, 0.20, 0.80),
+    ("fg_left", 0.70, 0.97, 0.02, 0.40),
+    ("fg_right", 0.70, 0.97, 0.60, 0.98),
+    ("low_mid", 0.60, 0.85, 0.15, 0.85),
+)
+
+SKU_SURFACE_SIZE = 384
+
+SKU_COLOR_REGION_COUNT = 2
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+WEIGHTS = {
+    "clip": 0.36,
+    "color": 0.38,
+    "texture": 0.12,
+    "pattern": 0.14,
+    "material": 0.00,
+}
+
+MIX_SPREAD_LO = 0.12
+MIX_SPREAD_SPAN = 0.16
+
+
+MIX_CLIP_DOWN = 0.50
+MIX_TEXTURE_DOWN = 0.45
+MIX_EXTRA_TO_COLOR = 0.55
+MIX_EXTRA_TO_PATTERN = 0.45
+
+
+CLIP_COLOR_GATE_FLOOR = 0.30
+CLIP_COLOR_GATE_COLOR = 0.70
+
+
+UNIFORM_MIX_MAX = 0.25
+UNIFORM_CLIP_REJECT_BELOW = 0.40
+UNIFORM_CLIP_REJECT_STRENGTH = 0.80
+
+
+WARMTH_COOL_SCALE = 0.032
+WARMTH_WARM_SCALE = 0.055
+WARMTH_BLEND_FLOOR = 0.42
+WARMTH_BLEND_GAIN = 0.58
+LIGHTNESS_SCALE = 0.14
+LIGHTNESS_BLEND_FLOOR = 0.55
+LIGHTNESS_BLEND_GAIN = 0.45
+
+LIGHTNESS_GATE_MAX_L = 0.62
+
+CLIP_MISMATCH_RANK_START = 0.65
+CLIP_MISMATCH_RANK_FULL = 0.95
+CLIP_MISMATCH_STRENGTH = 0.55
+
+MATERIAL_VARIANCE_MIN = 0.02
